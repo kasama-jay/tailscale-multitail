@@ -63,7 +63,7 @@ func main() {
 	}
 
 	if len(a) == 0 {
-		die("usage: tsmultitail [--config PATH] [--socket PATH] {validate|example-config|config|profiles}")
+		die("usage: tsmultitail [--config PATH] [--socket PATH] {validate|example-config|config|profiles|doctor|status|daemon|update}")
 	}
 
 	switch a[0] {
@@ -93,6 +93,9 @@ func main() {
 
 	case "status":
 		statusCmd(*socket, a[1:])
+
+	case "update":
+		updateCmd(a[1:])
 
 	case "daemon":
 		if len(a) != 2 || a[1] != "restart" {

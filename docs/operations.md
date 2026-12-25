@@ -6,8 +6,14 @@ Use the release archive's checksum and bundled `install.sh`. The daemon must
 not run alongside native `tailscaled`; retain independent console or SSH access
 before stopping it.
 
-For an upgrade, stop the service, install both release binaries and the unit,
-reload systemd, then start it:
+On releases that include `tsmultitail update`, run `tsmultitail update --check`
+to see whether a newer release is available, or `tsmultitail update` as a regular
+user to install it. The command prompts before restarting a running daemon.
+NixOS installations are updated through Nix instead. See [command-line
+reference](command-line.md#tsmultitail-update).
+
+For a manual tarball upgrade, stop the service, install both release binaries
+and the unit, reload systemd, then start it:
 
 ```sh
 sudo systemctl stop tailscale-multitail

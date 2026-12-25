@@ -69,6 +69,24 @@ Behavior:
 - applies routes and `ip rule` entries using routing table `552` unless overridden by config; v1 reserves priorities `5260`–`5269` and installs the primary lookup rule at `5260`, failing on any conflict
 - runs until terminated
 
+## `tsmultitail update`
+
+Check the latest stable GitHub release against the installed CLI version. Run
+`tsmultitail update --check` to check without downloading or installing a
+package. Unversioned development builds cannot be compared.
+
+Run `tsmultitail update` as a regular user. On Arch Linux it verifies the release
+package's SHA-256 digest and invokes `sudo pacman -U`, keeping the normal sudo
+and pacman prompts. On other Linux systems it verifies the release tarball and
+invokes its `install.sh` via sudo. Only architectures with matching release
+assets are supported. On NixOS it prints instructions to update your package
+or flake input and run `sudo nixos-rebuild switch`; it changes nothing.
+
+After a successful install, if the systemd daemon is still running its old
+invocation, the command offers to restart `tailscale-multitail.service`. The
+default is no. Restarting can interrupt connectivity, so keep an independent
+access path if you are administering the machine remotely.
+
 ## `tsmultitail daemon restart`
 
 Request a clean restart of the running daemon through the authenticated control socket. The systemd unit restarts it, applying the current config generation.

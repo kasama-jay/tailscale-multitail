@@ -25,7 +25,7 @@ The pinned upstream version is recorded in `go.mod`.
 ### Arch Linux (x86_64)
 
 Download the `.pkg.tar.zst` from the [GitHub release](https://github.com/kasama-jay/tailscale-multitail/releases)
-and install it with `sudo pacman -U ./tailscale-multitail-1.1.4-1-x86_64.pkg.tar.zst`
+and install it with `sudo pacman -U ./tailscale-multitail-1.1.5-1-x86_64.pkg.tar.zst`
 (substitute the downloaded filename if different). To build the same package
 locally, download the release's `PKGBUILD` into an empty directory and run
 `makepkg -s` as a regular user with `base-devel` available. The recipe verifies
