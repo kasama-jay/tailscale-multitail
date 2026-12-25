@@ -1,5 +1,5 @@
 pkgname=tailscale-multitail
-pkgver=1.1.5
+pkgver=1.1.6
 pkgrel=1
 pkgdesc='Multi-tailnet host networking daemon and CLI'
 arch=('x86_64')
@@ -9,7 +9,7 @@ depends=('systemd' 'iproute2')
 options=('!strip' '!debug')
 _archive="${pkgname}_${pkgver}_linux_amd64"
 source=("${url}/releases/download/v${pkgver}/${_archive}.tar.gz")
-sha256sums=('960ae5a1ee0bed8df6037cb74120bee287d37f2985edc5e41ba30a1c41d25ccf')
+sha256sums=('5cc299d73a36dc11ec35cfd0e10aebe626b597f2466831db9af6490880bab462')
 
 package() {
   cd "${srcdir}/${_archive}"

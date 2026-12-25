@@ -13,22 +13,36 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"golang.org/x/mod/semver"
 )
 
 const (
 	updateRepo     = "kasama-jay/tailscale-multitail"
-	updateAPI      = "https://api.github.com/repos/" + updateRepo + "/releases/latest"
+	updateReleases = "https://api.github.com/repos/" + updateRepo + "/releases"
+	updateAPI      = updateReleases + "/latest"
 	updateDownload = "https://github.com/" + updateRepo + "/releases/download/"
 	updateMaxAsset = 128 << 20
 	updateMaxJSON  = 1 << 20
 )
 
+type updateNote struct {
+	Tag        string `json:"tag_name"`
+	Body       string `json:"body"`
+	Draft      bool   `json:"draft"`
+	Prerelease bool   `json:"prerelease"`
+}
+
+func (n updateNote) stable() bool {
+	return !n.Draft && !n.Prerelease && n.Tag != "" && semver.Canonical(n.Tag) == n.Tag && semver.Prerelease(n.Tag) == ""
+}
+
 type updateRelease struct {
-	Tag    string        `json:"tag_name"`
+	updateNote
 	Assets []updateAsset `json:"assets"`
 }
 
@@ -56,34 +70,91 @@ func updateHTTPClient() *http.Client {
 	}
 }
 
-func latestUpdateRelease(client *http.Client) (updateRelease, error) {
-	resp, err := client.Get(updateAPI)
+func readUpdateJSON(client *http.Client, url string, target any) error {
+	resp, err := client.Get(url)
 	if err != nil {
-		return updateRelease{}, fmt.Errorf("check latest release: %w", err)
+		return err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return updateRelease{}, fmt.Errorf("check latest release: GitHub returned HTTP %d", resp.StatusCode)
+		return fmt.Errorf("GitHub returned HTTP %d", resp.StatusCode)
 	}
 
 	data, err := io.ReadAll(io.LimitReader(resp.Body, updateMaxJSON+1))
 	if err != nil {
-		return updateRelease{}, fmt.Errorf("read latest release: %w", err)
+		return err
 	}
 	if len(data) > updateMaxJSON {
-		return updateRelease{}, errors.New("release metadata is too large")
+		return errors.New("release metadata is too large")
 	}
 
+	return json.Unmarshal(data, target)
+}
+
+func latestUpdateRelease(client *http.Client) (updateRelease, error) {
 	var release updateRelease
-	if err := json.Unmarshal(data, &release); err != nil {
-		return updateRelease{}, fmt.Errorf("decode latest release: %w", err)
+	if err := readUpdateJSON(client, updateAPI, &release); err != nil {
+		return updateRelease{}, fmt.Errorf("check latest release: %w", err)
 	}
-	if release.Tag == "" || semver.Canonical(release.Tag) != release.Tag || semver.Prerelease(release.Tag) != "" {
+	if !release.stable() {
 		return updateRelease{}, fmt.Errorf("invalid stable release tag %q", release.Tag)
 	}
 
 	return release, nil
+}
+
+const updateNotePageSize = 30
+
+func updateNotesURL(page int) string {
+	return fmt.Sprintf("%s?per_page=%d&page=%d", updateReleases, updateNotePageSize, page)
+}
+
+func releaseChangelog(client *http.Client, current string, latest updateNote) ([]updateNote, error) {
+	notes := []updateNote{latest}
+	seen := map[string]bool{latest.Tag: true}
+	for page := 1; page <= 20; page++ {
+		var releases []updateNote
+		if err := readUpdateJSON(client, updateNotesURL(page), &releases); err != nil {
+			return nil, fmt.Errorf("fetch changelog: %w", err)
+		}
+
+		for _, note := range releases {
+			if !note.stable() || seen[note.Tag] || semver.Compare(note.Tag, current) <= 0 || semver.Compare(note.Tag, latest.Tag) > 0 {
+				continue
+			}
+
+			notes = append(notes, note)
+			seen[note.Tag] = true
+		}
+
+		if len(releases) < updateNotePageSize {
+			slices.SortFunc(notes, func(a, b updateNote) int { return semver.Compare(a.Tag, b.Tag) })
+			return notes, nil
+		}
+	}
+
+	return nil, errors.New("changelog exceeds release history limit")
+}
+
+func printChangelog(out io.Writer, current, latest string, notes []updateNote) {
+	fmt.Fprintf(out, "\nChangelog (%s → %s):\n", current, latest)
+	for _, note := range notes {
+		// Release notes are remote text, not terminal control sequences.
+		body := strings.Map(func(r rune) rune {
+			if r == '\n' || r == '\t' || unicode.IsPrint(r) && r != '\u2028' && r != '\u2029' {
+				return r
+			}
+			return -1
+		}, note.Body)
+		body = strings.TrimSpace(body)
+		if body == "" {
+			body = "(No release notes published.)"
+		}
+
+		fmt.Fprintf(out, "\n%s\n%s\n", note.Tag, body)
+	}
+	fmt.Fprintln(out)
 }
 
 func (r updateRelease) assetFor(osID, arch string) (updateAsset, error) {

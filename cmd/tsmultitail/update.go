@@ -79,6 +79,12 @@ func (u updater) update(current, arch string, check bool, euid int) error {
 	}
 
 	fmt.Fprintf(u.out, "Update available: %s → %s.\n", current, release.Tag)
+	notes, err := releaseChangelog(u.client, current, release.updateNote)
+	if err != nil {
+		return err
+	}
+
+	printChangelog(u.out, current, release.Tag, notes)
 	osID, err := u.readOS()
 	if err != nil {
 		return err

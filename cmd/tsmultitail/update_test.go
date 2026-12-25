@@ -32,7 +32,7 @@ func TestUpdate(t *testing.T) {
 
 	for _, tc := range []struct {
 		name, current, osID, arch, installed string
-		check, root, badDigest               bool
+		check, root, badDigest, noHistory    bool
 		before, after, answer                string
 		wantDownload, wantMessage, wantErr   string
 		wantCommands                         []string
@@ -44,6 +44,7 @@ func TestUpdate(t *testing.T) {
 		{name: "check only", osID: "arch", check: true, wantMessage: archAsset},
 		{name: "no arch package", osID: "arch", arch: "arm64", wantErr: "no package"},
 		{name: "root refused", osID: "arch", root: true, wantErr: "regular user"},
+		{name: "changelog unavailable", osID: "arch", noHistory: true, wantErr: "fetch changelog"},
 		{name: "bad digest", osID: "arch", badDigest: true, wantDownload: archAsset, wantErr: "verification"},
 		{name: "Arch upgrade and restart", osID: "arch", wantDownload: archAsset, before: "old", after: "old", answer: "yes\n", wantCommands: []string{"sudo pacman -U " + archAsset, "sudo systemctl try-restart " + updateUnit}},
 		{name: "pacman confirmation declined", osID: "arch", installed: "1.8.0", wantDownload: archAsset, before: "old", after: "old", wantErr: "was not installed", wantCommands: []string{"sudo pacman -U " + archAsset}},
@@ -60,7 +61,10 @@ func TestUpdate(t *testing.T) {
 				archInfo.Digest = "sha256:" + strings.Repeat("0", 64)
 			}
 
-			releaseJSON, err := json.Marshal(updateRelease{Tag: tag, Assets: []updateAsset{archInfo, asset(linuxAsset, linuxPayload)}})
+			releaseJSON, err := json.Marshal(updateRelease{
+				updateNote: updateNote{Tag: tag, Body: "Latest release notes"},
+				Assets:     []updateAsset{archInfo, asset(linuxAsset, linuxPayload)},
+			})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -75,6 +79,12 @@ func TestUpdate(t *testing.T) {
 					switch req.URL.String() {
 					case updateAPI:
 						payload = releaseJSON
+					case updateNotesURL(1):
+						if tc.noHistory {
+							return &http.Response{StatusCode: http.StatusTooManyRequests, Body: http.NoBody}, nil
+						}
+
+						payload = []byte(`[{"tag_name":"v1.8.1","body":"Intermediate release notes"}]`)
 					case updateDownload + tag + "/" + archAsset:
 						downloaded, payload = archAsset, archPayload
 					case updateDownload + tag + "/" + linuxAsset:
@@ -102,6 +112,10 @@ func TestUpdate(t *testing.T) {
 					return "1.9.1", nil
 				},
 				run: func(dir, name string, args ...string) error {
+					if !strings.Contains(out.String(), "Intermediate release notes\n\nv1.9.1\nLatest release notes") {
+						t.Fatalf("changelog was not shown before invoking %s: %q", name, out.String())
+					}
+
 					if args[0] == "pacman" {
 						data, err := os.ReadFile(args[2])
 						if err != nil || !bytes.Equal(data, archPayload) {
@@ -206,4 +220,50 @@ func updateTestArchive(t *testing.T, root string, extra *tar.Header) []byte {
 	}
 
 	return b.Bytes()
+}
+
+func TestReleaseChangelog(t *testing.T) {
+	latest := updateNote{Tag: "v1.12.0", Body: "Latest \x1b[31mnotes\u202e"}
+	first := make([]updateNote, updateNotePageSize)
+	copy(first, []updateNote{
+		{Tag: "v1.11.0", Body: "Later intermediate notes"},
+		{Tag: "v1.8.0", Body: "Older notes"},
+		{Tag: "v1.9.0", Body: "Installed version"},
+		{Tag: "v1.11.1-rc.1", Body: "Prerelease notes"},
+		{Tag: "v1.11.1", Body: "Draft notes", Draft: true},
+		{Tag: "v1.11.2", Body: "Marked prerelease", Prerelease: true},
+		{Tag: "v1.13.0", Body: "Beyond target"},
+		{Tag: "v1.12.0", Body: "Duplicate target"},
+	})
+	second := []updateNote{{Tag: "v1.10.0", Body: "Earlier intermediate notes"}, {Tag: "v1.11.0", Body: "Duplicate intermediate"}}
+
+	client := &http.Client{Transport: updateTransport(func(req *http.Request) (*http.Response, error) {
+		var page []updateNote
+		switch req.URL.String() {
+		case updateNotesURL(1):
+			page = first
+		case updateNotesURL(2):
+			page = second
+		default:
+			return nil, fmt.Errorf("unexpected URL: %s", req.URL)
+		}
+
+		data, err := json.Marshal(page)
+		if err != nil {
+			return nil, err
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(bytes.NewReader(data))}, nil
+	})}
+
+	notes, err := releaseChangelog(client, "v1.9.0", latest)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	printChangelog(&out, "v1.9.0", latest.Tag, notes)
+	want := "\nChangelog (v1.9.0 → v1.12.0):\n\nv1.10.0\nEarlier intermediate notes\n\nv1.11.0\nLater intermediate notes\n\nv1.12.0\nLatest [31mnotes\n\n"
+	if out.String() != want {
+		t.Fatalf("changelog = %q, want %q", out.String(), want)
+	}
 }

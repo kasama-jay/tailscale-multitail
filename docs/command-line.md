@@ -71,9 +71,12 @@ Behavior:
 
 ## `tsmultitail update`
 
-Check the latest stable GitHub release against the installed CLI version. Run
-`tsmultitail update --check` to check without downloading or installing a
-package. Unversioned development builds cannot be compared.
+Check the latest stable GitHub release against the installed CLI version and
+show the release notes for every newer stable release through the target
+version, oldest first. If the changelog cannot be fetched, the command stops
+before downloading or installing a package. Run `tsmultitail update --check`
+to see the changelog without installing. Unversioned development builds cannot
+be compared.
 
 Run `tsmultitail update` as a regular user. On Arch Linux it verifies the release
 package's SHA-256 digest and invokes `sudo pacman -U`, keeping the normal sudo
