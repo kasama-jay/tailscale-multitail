@@ -22,6 +22,25 @@ The pinned upstream version is recorded in `go.mod`.
 
 ## Install
 
+### Arch Linux (x86_64)
+
+Download the `.pkg.tar.zst` from the [GitHub release](https://github.com/kasama-jay/tailscale-multitail/releases)
+and install it with `sudo pacman -U ./tailscale-multitail-1.1.4-1-x86_64.pkg.tar.zst`
+(substitute the downloaded filename if different). To build the same package
+locally, download the release's `PKGBUILD` into an empty directory and run
+`makepkg -s` as a regular user with `base-devel` available. The recipe verifies
+and repackages the release binaries; it does not require Go.
+
+The package installs the systemd unit and provisions the `tsmultitail` group
+and config directory. It does not write a config or start the daemon. Initialize
+configuration with `sudo tsmultitail config init`, add profiles, and run
+`sudo tsmultitail validate` and `sudo tsmultitail doctor` before enabling the
+unit. Ensure `systemd-resolved` is active and native `tailscaled` is inactive
+before starting multitail. For non-root live operations, add your user to the
+`tsmultitail` group and log in again.
+
+### Manual installation
+
 Create the management group, install the binaries/unit, and initialize config:
 
 ```sh
