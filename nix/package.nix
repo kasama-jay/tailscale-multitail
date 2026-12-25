@@ -2,11 +2,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "tailscale-multitail";
-  version = "1.1.2";
+  version = "1.1.3";
 
   src = fetchurl {
     url = "https://github.com/kasama-jay/tailscale-multitail/releases/download/v${finalAttrs.version}/tailscale-multitail_${finalAttrs.version}_linux_amd64.tar.gz";
-    hash = "sha256-gwGrKnIsVPQdX89LT+9ylUkSNqt8Df9JAlkkschaOgU=";
+    hash = "sha256-lRMyHxIgI3fZauTQQFdI8CuAdVWbrssALER6wIUki1A=";
   };
 
   dontConfigure = true;

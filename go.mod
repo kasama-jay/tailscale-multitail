@@ -4,13 +4,13 @@ go 1.27.4
 
 require (
 	github.com/godbus/dbus/v5 v5.2.4
-	github.com/miekg/dns v1.1.73
-	github.com/tailscale/wireguard-go v0.0.0-20261106233718-9e0ab45c16ca
+	github.com/miekg/dns v1.1.74
+	github.com/tailscale/wireguard-go v0.0.0-20261204003109-5d2f71d36889
 	github.com/vishvananda/netlink v1.3.1
 	go.yaml.in/yaml/v3 v3.0.6
-	golang.org/x/sys v0.50.0
-	modernc.org/sqlite v1.62.0
-	tailscale.com v1.104.7
+	golang.org/x/sys v0.51.0
+	modernc.org/sqlite v1.64.0
+	tailscale.com v1.106.8
 )
 
 require (
@@ -51,8 +51,7 @@ require (
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb // indirect
 	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 // indirect
-	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
@@ -60,7 +59,7 @@ require (
 	golang.org/x/time v0.16.0 // indirect
 	golang.zx2c4.com/wintun v0.0.0-20230126152724-0fa3db229ce2 // indirect
 	golang.zx2c4.com/wireguard/windows v1.1.1 // indirect
-	gvisor.dev/gvisor v0.0.0-20260915211658-a6f909f08a72 // indirect
+	gvisor.dev/gvisor v0.0.0-20261117040555-0303b2605d5e // indirect
 	modernc.org/libc v1.80.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect

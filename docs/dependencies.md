@@ -1,9 +1,24 @@
 # Dependency upgrade notes
 
-Checked 2026-11-13 against the Go module proxy and upstream sources. Versions
-are pinned in `go.mod` and verified by `go.sum`.
+Versions are pinned in `go.mod` and verified by `go.sum`.
 
-## Direct dependencies
+## v1.1.3 (2026-12-25)
+
+Updated Tailscale from v1.104.7 to v1.106.8 and aligned WireGuard and gVisor
+with its module requirements. Updated DNS to v1.1.74, x/net to v0.63.0,
+x/sys to v0.51.0, and SQLite to v1.64.0. SQLite still requires libc v1.80.1.
+The Go minimum remains 1.27.4. No changes to the custom TUN adapters were
+needed.
+
+Unit tests, `go vet`, `go mod verify`, the integration-tagged suite, and the
+Linux amd64 release build passed. The live tailnet round-trip test was skipped
+because auth keys were not configured.
+
+## v1.1.2 (2026-11-13)
+
+Checked against the Go module proxy and upstream sources.
+
+### Direct dependencies
 
 | Dependency | Previous | Updated |
 | --- | --- | --- |
@@ -21,7 +36,7 @@ Transitive packages used by the project were also updated, with the compatibilit
 exceptions below. This does not independently upgrade every unused package in
 Tailscale's module graph or change the Nix package's prebuilt release selection.
 
-## Required changes and compatibility exceptions
+### Required changes and compatibility exceptions
 
 - **Tailscale:** v1.104.7 is the latest stable release checked. Its Go minimum is
   1.27.4, so the project's `go` directive now matches. The release addresses TLS
@@ -48,7 +63,7 @@ Tailscale's module graph or change the Nix package's prebuilt release selection.
 - **YAML:** migrate the import to the YAML organization's maintained v3 fork.
   Existing strict-config parsing and serialization tests pass unchanged.
 
-## Verification
+### Verification
 
 Passed with Go 1.27.4 on Linux amd64:
 
@@ -63,7 +78,7 @@ Passed with Go 1.27.4 on Linux amd64:
 Live authenticated custom-TUN packet round trips and privileged host networking
 still require disposable test tailnets and an appropriate Linux test host.
 
-## Sources
+### Sources
 
 - [Tailscale changelog](https://tailscale.com/changelog)
 - [Tailscale v1.104.7 go.mod](https://github.com/tailscale/tailscale/blob/v1.104.7/go.mod)

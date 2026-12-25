@@ -1,5 +1,5 @@
 VERSION ?= 0.5.0
-V1_VERSION ?= 1.1.2
+V1_VERSION ?= 1.1.3
 DIST := dist/tailscale-multitail-feasibility_$(VERSION)_linux_amd64
 V1_DIST := dist/tailscale-multitail_$(V1_VERSION)_linux_amd64
 
@@ -21,4 +21,4 @@ release-v1:
 	chmod 0755 $(V1_DIST)/install.sh
 	(cd $(V1_DIST) && sha256sum tailscale-multitaild tsmultitail tailscale-multitail.service install.sh INSTALL.md README.md > SHA256SUMS)
 	tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner -C dist -cf - $(notdir $(V1_DIST)) | gzip -n > $(V1_DIST).tar.gz
-	sha256sum $(V1_DIST).tar.gz > $(V1_DIST).tar.gz.sha256
+	(cd dist && sha256sum $(notdir $(V1_DIST)).tar.gz > $(notdir $(V1_DIST)).tar.gz.sha256)
